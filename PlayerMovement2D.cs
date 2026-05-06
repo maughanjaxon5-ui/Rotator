@@ -1,51 +1,51 @@
 using UnityEngine;
 
-[RequireComponent(typeof(Rigidbody2D))]
 public class PlayerMovement2D : MonoBehaviour
 {
-    [Header("Movement")]
-    [SerializeField] private float moveSpeed = 8f;
+    private float horizontal;
+    public float speed = 8f;
+    public float jumpingPower = 5f;
+    private bool isFacingRight = true;
 
-    [Header("Jumping")]
-    [SerializeField] private float jumpForce = 14f;
-
-    [Header("Ground Check")]
+    [SerializeField] private Rigidbody2D rb;
     [SerializeField] private Transform groundCheck;
-    [SerializeField] private float groundCheckRadius = 0.2f;
     [SerializeField] private LayerMask groundLayer;
 
-    private Rigidbody2D rb;
-    private float horizontalInput;
-    private bool isGrounded;
-
-    private void Awake()
+    void Update()
     {
-        rb = GetComponent<Rigidbody2D>();
-        rb.freezeRotation = true;
-    }
+        horizontal = Input.GetAxisRaw("Horizontal");
 
-    private void Update()
-    {
-        horizontalInput = Input.GetAxisRaw("Horizontal");
-
-        isGrounded = groundCheck != null
-            && Physics2D.OverlapCircle(groundCheck.position, groundCheckRadius, groundLayer);
-
-        if (Input.GetButtonDown("Jump") && isGrounded)
+        if (Input.GetButtonDown("Jump") && IsGrounded())
         {
-            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpForce);
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, jumpingPower);
         }
+
+        if (Input.GetButtonUp("Jump") && rb.linearVelocity.y > 0f)
+        {
+            rb.linearVelocity = new Vector2(rb.linearVelocity.x, rb.linearVelocity.y * 0.5f);
+        }
+
+        Flip();
     }
 
     private void FixedUpdate()
     {
-        rb.linearVelocity = new Vector2(horizontalInput * moveSpeed, rb.linearVelocity.y);
+        rb.linearVelocity = new Vector2(horizontal * speed, rb.linearVelocity.y);
     }
 
-    private void OnDrawGizmosSelected()
+    private bool IsGrounded()
     {
-        if (groundCheck == null) return;
-        Gizmos.color = Color.red;
-        Gizmos.DrawWireSphere(groundCheck.position, groundCheckRadius);
+        return Physics2D.OverlapCircle(groundCheck.position, 0.2f, groundLayer);
+    }
+
+    private void Flip()
+    {
+        if (isFacingRight && horizontal < 0f || !isFacingRight && horizontal > 0f)
+        {
+            isFacingRight = !isFacingRight;
+            Vector3 localScale = transform.localScale;
+            localScale.x *= -1f;
+            transform.localScale = localScale;
+        }
     }
 }
